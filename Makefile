@@ -1,5 +1,5 @@
 CC = gcc
-CFLAGS = -Wall -Wextra -Og -g
+CFLAGS = -Wall -Wextra -Og -g -pedantic
 
 all: test_calc
 

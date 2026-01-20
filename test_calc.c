@@ -84,6 +84,26 @@ static struct test_case test_cases[] = {
         .excluded_length = 33,
         .expected_subnet_id = {0x80},
         .expected_length = 1
+    },
+    {
+        .testcase_name = "Test 9",
+        .address = {
+        .s6_addr = {0x20, 0x01, 0x0d, 0xb8, 0xde, 0xad, 0xbe, 0xef, 0xfa, 0xce, 0xfe, 0xed}
+        },
+        .delegated_length = 32,
+        .excluded_length = 96,
+        .expected_subnet_id = {0xde, 0xad, 0xbe, 0xef, 0xfa, 0xce, 0xfe, 0xed},
+        .expected_length = 8
+    },
+    {
+        .testcase_name = "Test 10",
+        .address = {
+        .s6_addr = {0x20, 0x01, 0x0d, 0xb8, 0xde, 0xad, 0xbe, 0xef, 0xfa, 0xce, 0xfe, 0xed}
+        },
+        .delegated_length = 64,
+        .excluded_length = 96,
+        .expected_subnet_id = {0xfa, 0xce, 0xfe, 0xed},
+        .expected_length = 4
     }
 };
 

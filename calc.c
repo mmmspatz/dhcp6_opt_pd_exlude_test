@@ -100,12 +100,13 @@ static int odhcp6c_fixed(const struct in6_addr *excluded_prefix, uint8_t delegat
 	ia_pd[ia_pd_len++] = excl_opt_len - DHCPV6_OPT_HDR_SIZE;
 	ia_pd[ia_pd_len++] = excluded_length;
 
-	uint32_t excluded_bits = ntohl(excluded_prefix->s6_addr32[1]);
-	excluded_bits >>= (64 - excluded_length); /* Shift out host id bits */
-	excluded_bits <<= (32 - excl_subnet_id_nbits); /* Left align subnet id */
+	uint64_t excluded_bits =	((uint64_t)ntohl(excluded_prefix->s6_addr32[1]) << 32) |
+								((uint64_t)ntohl(excluded_prefix->s6_addr32[2]));
+	excluded_bits >>= (96 - excluded_length); /* Shift out host id bits */
+	excluded_bits <<= (64 - excl_subnet_id_nbits); /* Left align subnet id */
 
 	for (size_t k = 0; k < excl_subnet_id_nbytes; ++k) {
-		ia_pd[ia_pd_len++] = excluded_bits >> 24;
+		ia_pd[ia_pd_len++] = excluded_bits >> 56;
 		excluded_bits <<= 8;
 	}
 
@@ -139,8 +140,8 @@ int dhcpv6_pd_exclude_decode_subnet_id(const struct dhcpv6_opt_pd_exclude *src,
 	/*	RFC 6603 §4.2 Prefix Exclude option */
 	uint8_t exclude_length = sdata[0];
 	uint8_t *excl_subnet_id = &sdata[1];
-	if (exclude_length > 64)
-		exclude_length = 64;
+	if (exclude_length > 96)
+		exclude_length = 96;
 
 	if (delegated_length < 32 || exclude_length <= delegated_length) {
 		return -1;
@@ -152,14 +153,16 @@ int dhcpv6_pd_exclude_decode_subnet_id(const struct dhcpv6_opt_pd_exclude *src,
 		return -1;
 	}
 
-	uint32_t excluded_bits = 0;
+	uint64_t excluded_bits = 0;
 	for(size_t i = 0; i < excl_subnet_id_nbytes; i++)
 		excluded_bits = (excluded_bits << 8) | excl_subnet_id[i];
 	excluded_bits >>= (8 * excl_subnet_id_nbytes) - excl_subnet_id_nbits; /* Right align subnet id */
-	excluded_bits <<= (64 - exclude_length); /* Zero pad to match prefix length */
+	excluded_bits <<= (96 - exclude_length); /* Zero pad to match prefix length */
 
 
-	prefix->s6_addr32[1] |= htonl(excluded_bits);
+	prefix->s6_addr32[1] |= htonl((uint32_t) (excluded_bits >> 32));
+	prefix->s6_addr32[2] |= htonl((uint32_t) excluded_bits);
+
 	return 0;
 }
 
